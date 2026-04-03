@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Z-Protocol v42 | Full Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=JetBrains+Mono&display=swap');
+        
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fafafa; color: #1a1a1a; margin: 0; overflow: hidden; height: 100vh; }
+
+        /* --- ROCKET LOADING SYSTEM --- */
+        #loader { position: fixed; inset: 0; background: #fff; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .rocket-box { font-size: 50px; transition: 1.2s cubic-bezier(0.65, 0, 0.35, 1); }
+        .shaking { animation: shake 0.1s infinite; }
+        .launch { transform: translateY(-130vh) scale(0.3); opacity: 0; }
+        @keyframes shake { 0%, 100% { transform: rotate(-45deg) translate(0,0); } 50% { transform: rotate(-45deg) translate(1px, -1px); } }
+
+        .progress-container { width: 200px; height: 4px; background: #f0f0f0; border-radius: 10px; margin-top: 30px; overflow: hidden; }
+        #progress-fill { width: 0%; height: 100%; background: #1a1a1a; transition: 0.1s; }
+
+        /* --- STAGGERED REVEAL --- */
+        .reveal { opacity: 0; transform: translateY(30px); transition: 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.1); }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* --- RGB ELITE CARDS --- */
+        .elite-card {
+            background: #fff; border-radius: 24px; padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.02); transition: 0.4s;
+            position: relative; overflow: hidden; border: 1px solid rgba(0,0,0,0.04);
+        }
+        .elite-card::after {
+            content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 3px;
+            background: linear-gradient(90deg, #ff0000, #00ff00, #0000ff, #ff0000);
+            background-size: 300%; animation: rgb-flow 4s linear infinite; opacity: 0.6;
+        }
+        @keyframes rgb-flow { to { background-position: 300% 0; } }
+        .elite-card:active { transform: scale(0.95); background: #fcfcfc; }
+
+        /* --- AI DYNAMIC ISLAND --- */
+        #ai-island {
+            position: fixed; top: 15px; left: 50%; transform: translateX(-50%);
+            width: 140px; height: 38px; background: #000; border-radius: 20px;
+            z-index: 1000; transition: all 0.6s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            display: flex; align-items: center; justify-content: center; color: #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        #ai-island.expanded { width: 92%; max-width: 450px; height: 480px; border-radius: 30px; padding: 25px; flex-direction: column; justify-content: flex-start; }
+
+        /* --- PAGES --- */
+        .page { position: fixed; inset: 0; background: #fff; z-index: 500; transform: translateX(100%); transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1); visibility: hidden; padding: 30px; }
+        .page.active { transform: translateX(0); visibility: visible; }
+
+        .chat-bubble { max-width: 85%; padding: 14px; border-radius: 20px; font-size: 13px; margin-bottom: 10px; }
+        .ai-msg { background: #f1f5f9; color: #1e293b; align-self: flex-start; border-bottom-left-radius: 4px; }
+        .user-msg { background: #000; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div id="rocket" class="rocket-box shaking"><i class="fas fa-rocket text-black"></i></div>
+        <div class="progress-container"><div id="progress-fill"></div></div>
+        <div id="perc-text" class="mt-3 text-[10px] font-black tracking-widest text-gray-300">SYSTEM INITIALIZING... 0%</div>
+    </div>
+
+    <div id="home" class="hidden p-8 pt-32 h-screen overflow-y-auto">
+        <div class="mb-12 reveal">
+            <h1 class="text-4xl font-black italic tracking-tighter uppercase">Z-Protocol <span class="text-blue-600">42</span></h1>
+            <p id="user-display" class="text-[9px] text-gray-400 font-bold uppercase tracking-[0.4em] mt-2">Connecting to Neural Link...</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-5">
+            <div onclick="openPage('tk')" class="elite-card reveal">
+                <i class="fab fa-tiktok text-3xl mb-4"></i>
+                <span class="block text-[10px] font-black opacity-30 tracking-[0.2em] uppercase">Tiktok Saver</span>
+            </div>
+            <div onclick="openPage('cc')" class="elite-card reveal">
+                <i class="fas fa-calculator text-3xl text-blue-600 mb-4"></i>
+                <span class="block text-[10px] font-black opacity-30 tracking-[0.2em] uppercase">Calculator</span>
+            </div>
+            <div onclick="openPage('cv'); initCamera();" class="elite-card reveal col-span-2 flex items-center justify-between">
+                <div class="flex items-center gap-5">
+                    <div class="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center border border-gray-100">
+                        <i class="fas fa-video text-emerald-500"></i>
+                    </div>
+                    <span class="text-[11px] font-black opacity-30 tracking-[0.2em] uppercase">Vision Sensor</span>
+                </div>
+                <i class="fas fa-chevron-right text-xs opacity-10"></i>
+            </div>
+        </div>
+    </div>
+
+    <div id="ai-island" onclick="expandIsland()">
+        <div id="isl-small" class="flex items-center gap-2">
+            <div class="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></div>
+            <span class="text-[9px] font-black tracking-widest">Z-AI ACTIVE</span>
+        </div>
+        <div id="isl-big" class="hidden w-full h-full flex flex-col">
+            <div class="flex justify-between items-center mb-6 border-b border-white/5 pb-3">
+                <span class="text-[10px] font-black text-blue-400 uppercase">Core Intel v42</span>
+                <i class="fas fa-times-circle text-white/20 text-xl cursor-pointer" onclick="shrinkIsland(event)"></i>
+            </div>
+            <div id="chat-box" class="flex-1 overflow-y-auto space-y-3 flex flex-col scrollbar-hide">
+                <div class="chat-bubble ai-msg" id="ai-greet">...</div>
+            </div>
+            <div class="mt-4 flex gap-2 p-1 bg-white/5 rounded-2xl border border-white/10">
+                <input type="text" id="ai-input" placeholder="Tanya sesuatu..." class="flex-1 bg-transparent p-3 text-white text-xs outline-none">
+                <button onclick="sendAI()" class="bg-white text-black px-5 rounded-xl text-[10px] font-black uppercase">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-tk" class="page">
+        <button onclick="closePage('tk')" class="mb-12 text-[10px] font-bold opacity-30 tracking-widest">KEMBALI</button>
+        <div class="text-center">
+            <h2 class="text-3xl font-black uppercase italic mb-2">TikTok Engine</h2>
+            <p class="text-[10px] text-gray-400 mb-10 tracking-widest uppercase">Video No Watermark</p>
+            <input type="text" id="tkInput" placeholder="Paste link video di sini..." class="w-full p-5 bg-gray-50 border-none rounded-2xl shadow-inner text-center font-bold text-sm mb-5 outline-none">
+            <button onclick="dlTikTok()" id="tkBtn" class="w-full py-5 bg-black text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] active:scale-95 transition-all">Execute Download</button>
+        </div>
+    </div>
+
+    <div id="page-cc" class="page">
+        <button onclick="closePage('cc')" class="mb-12 text-[10px] font-bold opacity-30 tracking-widest">KEMBALI</button>
+        <div class="bg-gray-50 p-6 rounded-[40px] shadow-inner border border-gray-100">
+            <input type="text" id="display" class="w-full text-right text-5xl font-light mb-8 p-4 bg-transparent text-black" disabled value="0">
+            <div id="calc-grid" class="grid grid-cols-4 gap-4"></div>
+        </div>
+    </div>
+
+    <script>
+        const GSK = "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";
+        let UNAME = localStorage.getItem('z_name') || "Zakiy";
+
+        // --- LOADER LOGIC ---
+        window.onload = () => {
+            let p = 0;
+            const bar = document.getElementById('progress-fill');
+            const txt = document.getElementById('perc-text');
+            const rocket = document.getElementById('rocket');
+
+            const iv = setInterval(() => {
+                p += Math.floor(Math.random() * 5) + 2;
+                if(p >= 100) {
+                    p = 100; clearInterval(iv);
+                    rocket.classList.remove('shaking');
+                    rocket.classList.add('launch');
+                    setTimeout(initDashboard, 800);
+                }
+                bar.style.width = p + "%";
+                txt.innerText = `OPTIMIZING MODULES... ${p}%`;
+            }, 50);
+        };
+
+        function initDashboard() {
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('home').classList.remove('hidden');
+            document.getElementById('user-display').innerText = `WELCOME, ${UNAME.toUpperCase()}`;
+            document.getElementById('ai-greet').innerText = `Halo ${UNAME}, Sistem v42 Premium Aktif. Apa perintahmu?`;
+            
+            // Staggered Entrance
+            const items = document.querySelectorAll('.reveal');
+            items.forEach((el, i) => setTimeout(() => el.classList.add('visible'), i * 150));
+            buildCalc();
+        }
+
+        // --- TIKTOK SAVER (ADVANCED) ---
+        async function dlTikTok() {
+            const url = document.getElementById('tkInput').value;
+            const btn = document.getElementById('tkBtn');
+            if(!url) return alert("Masukkan link video TikTok!");
+
+            btn.innerText = "LINKING TO SERVER...";
+            btn.disabled = true;
+
+            try {
+                // Gunakan TikWM API (Hybrid)
+                const response = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`);
+                const res = await response.json();
+                
+                if(res.code === 0 && res.data.play) {
+                    btn.innerText = "SUCCESS! OPENING...";
+                    setTimeout(() => {
+                        window.open(res.data.play, '_blank');
+                        btn.innerText = "EXECUTE DOWNLOAD";
+                    }, 1000);
+                } else {
+                    throw new Error("Invalid Link");
+                }
+            } catch(e) {
+                alert("Error: Pastikan link benar dan video tidak privat.");
+                btn.innerText = "TRY AGAIN";
+            }
+            btn.disabled = false;
+        }
+
+        // --- CALCULATOR ENGINE ---
+        function buildCalc() {
+            const grid = document.getElementById('calc-grid');
+            grid.innerHTML = "";
+            const keys = ['C','/','*','-','7','8','9','+','4','5','6','=','1','2','3','0','.'];
+            keys.forEach(k => {
+                const b = document.createElement('button');
+                b.className = "h-16 bg-white rounded-2xl font-bold shadow-sm border border-gray-100 active:bg-gray-100 text-lg";
+                b.innerText = k;
+                b.onclick = () => {
+                    const d = document.getElementById('display');
+                    if(k === 'C') d.value = '0';
+                    else if(k === '=') { try { d.value = eval(d.value); } catch { d.value = 'Error'; } }
+                    else { d.value = (d.value === '0' || d.value === 'Error') ? k : d.value + k; }
+                };
+                grid.appendChild(b);
+            });
+        }
+
+        // --- AI LOGIC ---
+        async function sendAI() {
+            const inp = document.getElementById('ai-input');
+            const box = document.getElementById('chat-box');
+            if(!inp.value.trim()) return;
+            const val = inp.value; inp.value = "";
+            box.innerHTML += `<div class="chat-bubble user-msg">${val}</div>`;
+            
+            const load = document.createElement('div');
+            load.className = "chat-bubble ai-msg italic opacity-40";
+            load.innerText = "Thinking...";
+            box.appendChild(load);
+            box.scrollTop = box.scrollHeight;
+
+            try {
+                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${GSK}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: "llama-3.1-8b-instant",
+                        messages: [{role:"system", content:`Nama user ${UNAME}. Singkat, padat, cerdas. Jangan pakai kata 'Bolo'.`}, {role:"user", content: val}]
+                    })
+                });
+                const d = await res.json();
+                load.remove();
+                box.innerHTML += `<div class="chat-bubble ai-msg">${d.choices[0].message.content}</div>`;
+            } catch { load.innerText = "Offline."; }
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // --- NAVIGATION ---
+        function expandIsland() { document.getElementById('ai-island').classList.add('expanded'); document.getElementById('isl-small').classList.add('hidden'); setTimeout(() => document.getElementById('isl-big').classList.remove('hidden'), 300); }
+        function shrinkIsland(e) { e.stopPropagation(); document.getElementById('ai-island').classList.remove('expanded'); document.getElementById('isl-big').classList.add('hidden'); setTimeout(() => document.getElementById('isl-small').classList.remove('hidden'), 300); }
+        function openPage(id) { document.getElementById('page-'+id).classList.add('active'); }
+        function closePage(id) { document.getElementById('page-'+id).classList.remove('active'); }
+    </script>
+</body>
+</html>
